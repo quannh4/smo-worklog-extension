@@ -712,13 +712,12 @@ async function renderCrewMembers(projectData) {
         </td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.username || 'N/A'}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.name || 'N/A'}</td>
-        <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.title || 'N/A'}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${hourPerDay}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${startDate}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${endDate}</td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="7" style="padding: 20px; text-align: center; color: rgba(255, 255, 255, 0.9);">No recent members</td></tr>';
+  }).join('') || '<tr><td colspan="6" style="padding: 20px; text-align: center; color: rgba(255, 255, 255, 0.9);">No recent members</td></tr>';
 
   // Generate rows for older members (with checkboxes, unchecked by default)
   const olderCrewRows = olderMembers.map((member, index) => {
@@ -741,13 +740,12 @@ async function renderCrewMembers(projectData) {
         </td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.username || 'N/A'}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.name || 'N/A'}</td>
-        <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.title || 'N/A'}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${hourPerDay}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${startDate}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${endDate}</td>
       </tr>
     `;
-  }).join('') || '<tr><td colspan="7" style="padding: 20px; text-align: center; color: rgba(255, 255, 255, 0.9);">No older members</td></tr>';
+  }).join('') || '<tr><td colspan="6" style="padding: 20px; text-align: center; color: rgba(255, 255, 255, 0.9);">No older members</td></tr>';
 
   // Hide older section if no older members
   const olderSectionDisplay = olderMembers.length > 0 ? 'block' : 'none';
@@ -1013,7 +1011,6 @@ async function renderRebookView() {
       <tr style="border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.username || 'N/A'}</td>
         <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.name || 'N/A'}</td>
-        <td style="padding: 12px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);">${member.title || 'N/A'}</td>
         <td style="padding: 12px;">
           <input type="number" 
                  class="rebook-hours-input" 
@@ -1260,7 +1257,7 @@ async function renderRebookView() {
           projectRoles = member.projectRoles.map(role => ({
             id: role.id,
             name: role.name || '',
-          })).filter(role => role.id && role.name); // Filter out invalid roles
+          })).filter(role => role.id); // Filter out invalid roles (name may be empty from user-filter API)
 
           console.log('Processed projectRoles for', member.username, ':', projectRoles);
         }

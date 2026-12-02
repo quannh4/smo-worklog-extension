@@ -536,10 +536,69 @@ async function fetchProjectDetails(projectId) {
     }
 
     const data = await response.json();
+
+    // The project details response no longer includes `crews`, so rebuild
+    // crews.current from the resource-allocation + user-filter APIs.
+    if (!data.crews) {
+      data.crews = { current: await fetchProjectCrew(projectId, data.project || {}), history: [] };
+    }
     return data;
   } catch (error) {
     throw error;
   }
+}
+
+async function fetchSraJson(url) {
+  const response = await fetch(url, {
+    headers: {
+      accept: "application/json, text/plain, */*",
+      authorization: `Bearer ${AppState.currentToken}`,
+    },
+  });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+  }
+  return response.json();
+}
+
+// Builds crew members (same shape as the old crews.current) from booked days.
+// Range = project dates, clamped to [1 year ago, 3 months ahead] to keep the
+// per-day response small.
+async function fetchProjectCrew(projectId, project) {
+  const today = new Date();
+  const minStart = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+  const maxEnd = new Date(today.getFullYear(), today.getMonth() + 3, today.getDate());
+  const projectStart = project.startDate ? new Date(project.startDate) : minStart;
+  const projectEnd = project.endDate ? new Date(project.endDate) : maxEnd;
+  const rangeStart = formatDate(projectStart > minStart ? projectStart : minStart);
+  const rangeEnd = formatDate(projectEnd < maxEnd ? projectEnd : maxEnd);
+
+  const [allocation, users] = await Promise.all([
+    fetchSraJson(`https://sra-api.smartosc.com/api/projects/${projectId}/resource-allocation?startDate=${rangeStart}&endDate=${rangeEnd}`),
+    fetchSraJson("https://sra-api.smartosc.com/api/users/user-filter?allow_booking=1&is_active=1").catch(() => []),
+  ]);
+  const usersById = new Map((users || []).map(u => [u.id, u]));
+
+  return (allocation || []).map(member => {
+    const bookedDays = Object.keys(member.date || {})
+      .filter(day => member.date[day].hourPerDay > 0)
+      .sort();
+    if (bookedDays.length === 0) return null;
+
+    const lastDay = bookedDays[bookedDays.length - 1];
+    const user = usersById.get(member.userId) || {};
+    return {
+      id: member.userId,
+      accountId: member.userId,
+      username: member.username,
+      name: user.name,
+      hourPerDay: member.date[lastDay].hourPerDay,
+      startDate: bookedDays[0],
+      endDate: lastDay,
+      projectRoles: user.project_role_id ? [{ id: user.project_role_id, name: "" }] : [],
+    };
+  }).filter(Boolean);
 }
 
 async function submitQuickBooking(projectId, userBookingData) {
